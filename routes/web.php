@@ -1,15 +1,33 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome');
 
-Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+Route::get('dashboard', function (Request $request) {
+    return match ($request->user()->role) {
+        'admin' => redirect()->route('admin.dashboard'),
+        'ketua' => redirect()->route('ketua.dashboard'),
+        'anggota' => redirect()->route('anggota.dashboard'),
+        default => abort(403, 'Role pengguna tidak dikenali.'),
+    };
+})->middleware(['auth', 'role:admin,ketua,anggota'])->name('dashboard');
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
+    Route::view('dashboard', 'dashboards.admin')->name('dashboard');
+});
+
+Route::prefix('ketua')->name('ketua.')->middleware(['auth', 'role:ketua'])->group(function () {
+    Route::view('dashboard', 'dashboards.ketua')->name('dashboard');
+});
+
+Route::prefix('anggota')->name('anggota.')->middleware(['auth', 'role:anggota'])->group(function () {
+    Route::view('dashboard', 'dashboards.anggota')->name('dashboard');
+});
 
 Route::view('profile', 'profile')
-    ->middleware(['auth'])
+    ->middleware(['auth', 'role:admin,ketua,anggota'])
     ->name('profile');
 
 require __DIR__.'/auth.php';
