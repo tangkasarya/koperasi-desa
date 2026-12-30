@@ -25,46 +25,73 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <!-- Session Status -->
+    <div class="mb-6">
+        <h2 class="text-xl font-semibold tracking-tight text-stone-900">Masuk ke Sistem</h2>
+        <p class="mt-1 text-sm text-stone-500">Gunakan email dan kata sandi akun koperasi Anda.</p>
+    </div>
+
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form wire:submit="login">
-        <!-- Email Address -->
+    <form wire:submit="login" class="space-y-4">
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="form.email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('form.email')" class="mt-2" />
+            <x-input-label for="email" value="Alamat Email" />
+            <x-text-input
+                wire:model="form.email"
+                id="email"
+                class="block mt-1.5 w-full"
+                type="email"
+                name="email"
+                placeholder="nama@koperasi.test"
+                required
+                autofocus
+                autocomplete="username"
+            />
+            <x-input-error :messages="$errors->get('form.email')" class="mt-1.5" />
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <div>
+            <div class="flex items-center justify-between">
+                <x-input-label for="password" value="Kata Sandi" />
+                @if (Route::has('password.request'))
+                    <a
+                        class="text-xs font-medium text-emerald-800 hover:text-emerald-950 underline underline-offset-2"
+                        href="{{ route('password.request') }}"
+                        wire:navigate
+                    >
+                        Lupa kata sandi?
+                    </a>
+                @endif
+            </div>
 
-            <x-text-input wire:model="form.password" id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+            <x-text-input
+                wire:model="form.password"
+                id="password"
+                class="block mt-1.5 w-full"
+                type="password"
+                name="password"
+                required
+                autocomplete="current-password"
+            />
 
-            <x-input-error :messages="$errors->get('form.password')" class="mt-2" />
+            <x-input-error :messages="$errors->get('form.password')" class="mt-1.5" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember" class="inline-flex items-center">
-                <input wire:model="form.remember" id="remember" type="checkbox" class="rounded dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:focus:ring-offset-gray-800" name="remember">
-                <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ __('Remember me') }}</span>
+        <div class="pt-1">
+            <label for="remember" class="inline-flex items-center cursor-pointer">
+                <input
+                    wire:model="form.remember"
+                    id="remember"
+                    type="checkbox"
+                    class="rounded border-stone-300 text-emerald-900 focus:ring-emerald-800/30"
+                    name="remember"
+                >
+                <span class="ms-2 text-sm text-stone-600">Ingat sesi saya</span>
             </label>
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800" href="{{ route('password.request') }}" wire:navigate>
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
+        <div class="pt-2">
+            <x-primary-button class="w-full">
+                Masuk
             </x-primary-button>
         </div>
     </form>

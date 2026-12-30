@@ -4,13 +4,13 @@
     $menuGroups = match ($role) {
         'admin' => [
             [
-                'heading' => 'Utama',
+                'heading' => 'Ringkasan',
                 'items' => [
                     ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'pattern' => 'admin.dashboard', 'icon' => 'home'],
                 ],
             ],
             [
-                'heading' => 'Master & Transaksi',
+                'heading' => 'Operasional',
                 'items' => [
                     ['label' => 'Data Anggota', 'route' => 'admin.members.index', 'pattern' => 'admin.members.*', 'icon' => 'users'],
                     ['label' => 'Transaksi Simpanan', 'route' => 'admin.savings.index', 'pattern' => 'admin.savings.*', 'icon' => 'wallet'],
@@ -19,23 +19,23 @@
                 ],
             ],
             [
-                'heading' => 'Laporan & Sistem',
+                'heading' => 'Pelaporan & Sistem',
                 'items' => [
                     ['label' => 'Laporan & SHU', 'route' => 'admin.reports.index', 'pattern' => 'admin.reports.*', 'icon' => 'chart'],
-                    ['label' => 'Pengaturan Koperasi', 'route' => 'admin.settings.index', 'pattern' => 'admin.settings.*', 'icon' => 'cog'],
+                    ['label' => 'Pengaturan', 'route' => 'admin.settings.index', 'pattern' => 'admin.settings.*', 'icon' => 'cog'],
                     ['label' => 'Log Aktivitas', 'route' => 'admin.activity-logs.index', 'pattern' => 'admin.activity-logs.*', 'icon' => 'clock'],
                 ],
             ],
         ],
         'ketua' => [
             [
-                'heading' => 'Utama',
+                'heading' => 'Ringkasan',
                 'items' => [
                     ['label' => 'Dashboard', 'route' => 'ketua.dashboard', 'pattern' => 'ketua.dashboard', 'icon' => 'home'],
                 ],
             ],
             [
-                'heading' => 'Pengawasan & Persetujuan',
+                'heading' => 'Pengawasan',
                 'items' => [
                     ['label' => 'Persetujuan Pinjaman', 'route' => 'ketua.loans.index', 'pattern' => 'ketua.loans.*', 'icon' => 'banknotes'],
                     ['label' => 'Data Simpanan', 'route' => 'ketua.savings.index', 'pattern' => 'ketua.savings.*', 'icon' => 'wallet'],
@@ -46,13 +46,13 @@
         ],
         'anggota' => [
             [
-                'heading' => 'Utama',
+                'heading' => 'Ringkasan',
                 'items' => [
                     ['label' => 'Dashboard', 'route' => 'anggota.dashboard', 'pattern' => 'anggota.dashboard', 'icon' => 'home'],
                 ],
             ],
             [
-                'heading' => 'Layanan Anggota',
+                'heading' => 'Keanggotaan',
                 'items' => [
                     ['label' => 'Simpanan Saya', 'route' => 'anggota.savings.index', 'pattern' => 'anggota.savings.*', 'icon' => 'wallet'],
                     ['label' => 'Pinjaman & Angsuran', 'route' => 'anggota.loans.index', 'pattern' => 'anggota.loans.*', 'icon' => 'banknotes'],
@@ -64,13 +64,13 @@
     };
 @endphp
 
-<nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+<nav class="flex-1 overflow-y-auto py-4 space-y-5">
     @foreach ($menuGroups as $group)
         <div>
-            <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p class="px-4 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-stone-400">
                 {{ $group['heading'] }}
             </p>
-            <ul class="space-y-1">
+            <ul class="space-y-0.5">
                 @foreach ($group['items'] as $item)
                     @php
                         $isAvailable = \Illuminate\Support\Facades\Route::has($item['route']);
@@ -81,24 +81,19 @@
                             <a
                                 href="{{ route($item['route']) }}"
                                 @click="sidebarOpen = false"
-                                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ $isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                                class="flex items-center gap-2.5 px-4 py-2 text-[13px] border-l-2 transition-colors {{ $isActive ? 'border-emerald-900 bg-stone-100 text-stone-950 font-semibold' : 'border-transparent text-stone-600 hover:bg-stone-50 hover:text-stone-900 font-medium' }}"
                             >
                                 @include('components.sidebar-icon', ['icon' => $item['icon'], 'active' => $isActive])
                                 <span class="truncate">{{ $item['label'] }}</span>
                             </a>
                         @else
-                            <div
-                                title="Modul sedang dalam tahap pengembangan"
-                                class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 cursor-not-allowed select-none"
+                            <span
+                                title="Modul belum diaktifkan"
+                                class="flex items-center gap-2.5 px-4 py-2 text-[13px] border-l-2 border-transparent text-stone-400/80 cursor-not-allowed select-none"
                             >
-                                <span class="flex items-center gap-3 min-w-0">
-                                    @include('components.sidebar-icon', ['icon' => $item['icon'], 'active' => false])
-                                    <span class="truncate">{{ $item['label'] }}</span>
-                                </span>
-                                <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-400">
-                                    Segera
-                                </span>
-                            </div>
+                                @include('components.sidebar-icon', ['icon' => $item['icon'], 'active' => false])
+                                <span class="truncate">{{ $item['label'] }}</span>
+                            </span>
                         @endif
                     </li>
                 @endforeach
@@ -106,32 +101,17 @@
         </div>
     @endforeach
 
-    <div class="pt-4 border-t border-slate-200">
-        <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Akun
-        </p>
-        <ul class="space-y-1">
+    <div class="pt-3 border-t border-stone-200/80">
+        <ul class="space-y-0.5">
             <li>
                 <a
                     href="{{ route('profile') }}"
                     @click="sidebarOpen = false"
-                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('profile') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                    class="flex items-center gap-2.5 px-4 py-2 text-[13px] border-l-2 transition-colors {{ request()->routeIs('profile') ? 'border-emerald-900 bg-stone-100 text-stone-950 font-semibold' : 'border-transparent text-stone-600 hover:bg-stone-50 hover:text-stone-900 font-medium' }}"
                 >
                     @include('components.sidebar-icon', ['icon' => 'user', 'active' => request()->routeIs('profile')])
-                    <span>Profil Saya</span>
+                    <span>Profil Akun</span>
                 </a>
-            </li>
-            <li>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button
-                        type="submit"
-                        class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
-                    >
-                        @include('components.sidebar-icon', ['icon' => 'logout', 'active' => false])
-                        <span>Keluar</span>
-                    </button>
-                </form>
             </li>
         </ul>
     </div>

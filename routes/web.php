@@ -1,5 +1,8 @@
 <?php
 
+use App\Livewire\Dashboard\AdminDashboard;
+use App\Livewire\Dashboard\AnggotaDashboard;
+use App\Livewire\Dashboard\KetuaDashboard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -15,15 +18,15 @@ Route::get('dashboard', function (Request $request) {
 })->middleware(['auth', 'role:admin,ketua,anggota'])->name('dashboard');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
-    Route::view('dashboard', 'dashboards.admin')->name('dashboard');
+    Route::get('dashboard', AdminDashboard::class)->name('dashboard');
 });
 
 Route::prefix('ketua')->name('ketua.')->middleware(['auth', 'role:ketua'])->group(function () {
-    Route::view('dashboard', 'dashboards.ketua')->name('dashboard');
+    Route::get('dashboard', KetuaDashboard::class)->name('dashboard');
 });
 
 Route::prefix('anggota')->name('anggota.')->middleware(['auth', 'role:anggota'])->group(function () {
-    Route::view('dashboard', 'dashboards.anggota')->name('dashboard');
+    Route::get('dashboard', AnggotaDashboard::class)->name('dashboard');
 });
 
 Route::view('profile', 'profile')
