@@ -9,11 +9,89 @@ use App\Models\SavingTransaction;
 use App\Models\Setting;
 use Carbon\Carbon;
 use DomainException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class SavingService
 {
     public const VALID_TYPES = ['pokok', 'wajib', 'sukarela'];
+
+    /**
+     * Ambil daftar transaksi simpanan terpaginasi dengan filter pencarian, jenis, arah, periode, dan status void.
+     */
+    public function getPaginatedTransactions(array $filters = [], ?Member $memberScope = null, int $perPage = 12): LengthAwarePaginator
+    {
+        return $this->buildFilteredQuery($filters, $memberScope)
+            ->with(['member.user', 'creator'])
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Ringkasan nominal setoran/penarikan aktif (non-void) sesuai filter yang sedang aktif.
+     *
+     * @return array{total_in: float, total_out: float, net: float, count: int}
+     */
+    public function getFilteredSummary(array $filters = [], ?Member $memberScope = null): array
+    {
+        $base = $this->buildFilteredQuery($filters, $memberScope)
+            ->where('is_void', false);
+
+        $totalIn = (float) (clone $base)->where('direction', 'in')->sum('amount');
+        $totalOut = (float) (clone $base)->where('direction', 'out')->sum('amount');
+        $count = (clone $base)->count();
+
+        return [
+            'total_in' => round($totalIn, 2),
+            'total_out' => round($totalOut, 2),
+            'net' => round($totalIn - $totalOut, 2),
+            'count' => $count,
+        ];
+    }
+
+    /**
+     * Daftar anggota aktif untuk pilihan dropdown transaksi simpanan.
+     */
+    public function getActiveMembersForSelect(): Collection
+    {
+        return Member::query()
+            ->with('user')
+            ->where('status', 'active')
+            ->orderBy('member_code')
+            ->get();
+    }
+
+    protected function buildFilteredQuery(array $filters, ?Member $memberScope): Builder
+    {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $type = (string) ($filters['type'] ?? '');
+        $direction = (string) ($filters['direction'] ?? '');
+        $month = (string) ($filters['month'] ?? '');
+        $year = (string) ($filters['year'] ?? '');
+        $voidStatus = (string) ($filters['void_status'] ?? 'all');
+
+        return SavingTransaction::query()
+            ->when($memberScope !== null, fn ($q) => $q->where('member_id', $memberScope->id))
+            ->when($search !== '', function ($q) use ($search): void {
+                $like = "%{$search}%";
+                $q->where(function ($sub) use ($like): void {
+                    $sub->where('notes', 'like', $like)
+                        ->orWhereHas('member', function ($mq) use ($like): void {
+                            $mq->where('member_code', 'like', $like)
+                                ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $like));
+                        });
+                });
+            })
+            ->when($type !== '' && in_array($type, self::VALID_TYPES, true), fn ($q) => $q->where('type', $type))
+            ->when($direction !== '' && in_array($direction, ['in', 'out'], true), fn ($q) => $q->where('direction', $direction))
+            ->when($month !== '' && ctype_digit($month), fn ($q) => $q->whereMonth('transaction_date', (int) $month))
+            ->when($year !== '' && ctype_digit($year), fn ($q) => $q->whereYear('transaction_date', (int) $year))
+            ->when($voidStatus === 'active', fn ($q) => $q->where('is_void', false))
+            ->when($voidStatus === 'void', fn ($q) => $q->where('is_void', true));
+    }
 
     /**
      * Hitung saldo aktif anggota untuk satu jenis simpanan (pokok/wajib/sukarela).

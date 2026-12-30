@@ -47,7 +47,7 @@ Semua nilai di bawah tersimpan di tabel `settings` sehingga dapat diubah sesuai 
 
 1. **Clone repository dan masuk ke folder proyek:**
    ```bash
-   git clone [https://github.com/tangkasarya/koperasi-desa.git](https://github.com/tangkasarya/koperasi-desa.git)
+   git clone https://github.com/tangkasarya/koperasi-desa.git
    cd koperasi-desa
    ```
 
@@ -73,9 +73,10 @@ Semua nilai di bawah tersimpan di tabel `settings` sehingga dapat diubah sesuai 
    DB_PASSWORD=
    ```
 
-5. **Jalankan migrasi dan seeder awal:**
+5. **Jalankan migrasi, seeder awal, dan buat symlink storage (untuk foto KTP):**
    ```bash
    php artisan migrate --seed
+   php artisan storage:link
    ```
    *(Jika database `koperasi_desa` belum ada, konfirmasi `yes` saat terminal menawarkan pembuatan database otomatis).*
 
@@ -86,6 +87,7 @@ Semua nilai di bawah tersimpan di tabel `settings` sehingga dapat diubah sesuai 
    ```bash
    npm run dev
    ```
+   *(Untuk produksi/testing tanpa Vite watcher, jalankan `npm run build`.)*
 
    Akses aplikasi di `http://127.0.0.1:8000`.
 
@@ -99,18 +101,53 @@ Semua nilai di bawah tersimpan di tabel `settings` sehingga dapat diubah sesuai 
 
 > **Peringatan Keamanan:** Kredensial di atas hanya untuk pengembangan dan demo lokal. Wajib ganti email, password, dan matikan `APP_DEBUG=false` sebelum deployment ke produksi.
 
+## Arsitektur Kode
+
+Aplikasi menerapkan pemisahan 3 lapis agar mudah diuji dan dijelaskan:
+- **Livewire Class (`app/Livewire/`):** menangani state UI, filter, pagination, modal (`<x-modal-dialog>`), validasi form, dan menangkap `DomainException` untuk ditampilkan lewat notifikasi pop-up `<x-toast />`.
+- **Service Layer (`app/Services/`):** seluruh logika bisnis, perhitungan bunga flat, denda harian, plafon, SHU, penguncian baris (`lockForUpdate`), atomisitas `DB::transaction()`, pencatatan `CashFlow`, dan `ActivityLog::record()` berada di:
+  - `DashboardService`, `MemberService`, `SavingService`, `LoanService`, `CashFlowService`, `SettingService`, `ActivityLogService`, dan `ReportService`.
+- **Model (`app/Models/`):** definisi relasi Eloquent, casting `decimal:2`, dan `SoftDeletes` (khusus `Member`).
+
+## Checklist Pengujian Skenario Ekstrem (Blackbox Testing)
+
+| No | Skenario Uji | Ekspektasi Hasil Sistem |
+| :--- | :--- | :--- |
+| 1 | Akses `/register` publik | HTTP **404 Not Found**; tombol Register tidak muncul di halaman utama. |
+| 2 | Akses lintas role (mis. Anggota buka `/admin/members` atau `/ketua/loans`) | HTTP **403 Forbidden** dari `RoleMiddleware`. |
+| 3 | Nonaktifkan akun anggota (`is_active = false`) lalu anggota login / refresh halaman | Login ditolak; jika sedang login otomatis dipaksa logout ke `/login`. |
+| 4 | Setor Simpanan Pokok kedua kali untuk anggota yang sudah memiliki pokok aktif | Ditolak (`DomainException` via toast error); database tidak berubah. |
+| 5 | Setor Simpanan Wajib dua kali pada periode bulan & tahun yang sama | Ditolak (`DomainException` via toast error). |
+| 6 | Tarik Simpanan Sukarela melebihi saldo sukarela tersedia | Ditolak dengan pesan saldo tersedia saat ini. |
+| 7 | Void setoran sukarela yang saldonya sudah sempat ditarik sebagian/seluruhnya | Ditolak & di-rollback agar riwayat saldo sukarela tidak menjadi negatif. |
+| 8 | Void transaksi simpanan valid dengan alasan | `is_void = true`, entri `cash_flows` terkait ikut void, `balance_after` seluruh transaksi aktif dihitung ulang kronologis. |
+| 9 | Ajukan pinjaman melebihi plafon (`total simpanan × maks_plafon_kali_simpanan`) | Ditolak dengan informasi batas maksimal plafon anggota. |
+| 10 | Ajukan pinjaman baru saat anggota masih memiliki pinjaman `pending`/`active` | Ditolak untuk mencegah pinjaman bertumpuk. |
+| 11 | Pencairan pinjaman nominal tidak habis dibagi tenor (mis. Rp 1.000.000 / 3 bln) | Pokok bulan 1–2 `Rp 333.333,33`, bulan 3 dikoreksi `Rp 333.333,34` (total pokok tepat Rp 1.000.000,00) + tercatat di `cash_flows` keluar. |
+| 12 | Bayar angsuran melompati urutan (bayar #2 sebelum #1) | Ditolak; sistem mewajibkan pelunasan berurutan. |
+| 13 | Bayar angsuran melewati tanggal jatuh tempo (`due_date`) | Denda dihitung otomatis `(pokok + bunga) × (denda_harian_persen / 100) × hari_telat`; angsuran terakhir mengubah status pinjaman jadi `paid_off`. |
+| 14 | Void entri otomatis simpanan/pinjaman langsung dari menu Buku Kas | Terkunci di UI & ditolak di `CashFlowService` agar integritas tetap terjaga. |
+| 15 | Ubah bunga pinjaman di menu Pengaturan | Hanya berlaku untuk pengajuan baru; pinjaman lama tetap menggunakan *snapshot* bunga saat diajukan. |
+| 16 | Export Laporan PDF Ber-Kop & Excel (`.xls`) + Simulasi SHU | Halaman cetak A4 menampilkan kop koperasi & kolom tanda tangan; file `.xls` terunduh rapi; estimasi SHU Anggota hanya menampilkan data milik sendiri. |
+
 ## Status & Roadmap Pengerjaan
 
+### Fase 1: MVP Skripsi (Selesai)
 - [x] Setup Laravel 12, Breeze (Livewire), Tailwind CSS, dan koneksi MySQL
 - [x] Skema database inti, relasi Eloquent Model, dan Seeder awal
 - [x] Multi-role auth (`admin`, `ketua`, `anggota`), validasi `is_active`, `RoleMiddleware`, dan penutupan `/register` publik
-- [ ] Service layer transaksi (`SavingService` & `LoanService`)
-- [ ] Layout dashboard & CRUD Master Data Anggota
-- [ ] Modul Transaksi Simpanan (setor, tarik, dan *void*)
-- [ ] Modul Pengajuan, Approval, dan Pembayaran Angsuran Pinjaman
-- [ ] Buku Kas, Pengaturan Dinamis, dan Log Aktivitas
-- [ ] Export laporan PDF/Excel dan perhitungan SHU tahunan
-- [ ] Persiapan deployment & dokumentasi penggunaan
+- [x] Service layer transaksi (`SavingService`, `LoanService`, `MemberService`, `DashboardService`, `CashFlowService`, `SettingService`, `ActivityLogService`, `ReportService`)
+- [x] Layout dashboard responsif anti-slop & CRUD Master Data Anggota (foto KTP + toggle aktif + soft delete)
+- [x] Modul Transaksi Simpanan (setor, tarik, filter periode, *void*, serta view read-only Ketua & Anggota)
+- [x] Modul Pengajuan, Approval/Reject, dan Pembayaran Angsuran Pinjaman (bunga flat + denda harian otomatis)
+- [x] Buku Kas Operasional, Pengaturan Dinamis, dan Log Aktivitas (*Audit Trail*)
+- [x] Laporan ber-kop (Cetak/PDF A4 & Export Excel `.xls`) dan simulasi & perhitungan SHU tahunan
+- [x] Dokumentasi `README.md` & checklist pengujian skenario ekstrem
+
+### Fase 2: Go-Live Operasional (Tahap Lanjutan)
+- [ ] Import saldo awal anggota dari Excel/buku lama
+- [ ] Cetak kwitansi angsuran ukuran A5 / thermal
+- [ ] Deployment shared hosting cPanel (domain, HTTPS, backup DB otomatis, `APP_DEBUG=false`, ganti kredensial seeder)
 
 ## Pengembang
 

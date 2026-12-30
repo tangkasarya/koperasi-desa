@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use DomainException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class LoanService
@@ -19,10 +20,97 @@ class LoanService
      * Role yang diizinkan menyetujui atau menolak pengajuan pinjaman.
      */
     public const APPROVER_ROLES = ['ketua', 'admin'];
+    public const VALID_STATUSES = ['pending', 'approved', 'rejected', 'active', 'paid_off'];
 
     public function __construct(
         protected SavingService $savingService
     ) {}
+
+    /**
+     * Daftar pinjaman terpaginasi dengan pencarian dan filter status.
+     */
+    public function getPaginatedLoans(string $search = '', string $status = '', ?Member $memberScope = null, int $perPage = 10): LengthAwarePaginator
+    {
+        $this->syncOverdueInstallments();
+
+        $cleanSearch = trim($search);
+
+        return Loan::query()
+            ->with(['member.user', 'approver'])
+            ->withCount([
+                'installments',
+                'installments as paid_installments_count' => fn ($q) => $q->where('status', 'paid'),
+                'installments as overdue_installments_count' => fn ($q) => $q->where('status', 'overdue'),
+            ])
+            ->when($memberScope !== null, fn ($q) => $q->where('member_id', $memberScope->id))
+            ->when($cleanSearch !== '', function ($q) use ($cleanSearch): void {
+                $like = "%{$cleanSearch}%";
+                $q->where(function ($sub) use ($like): void {
+                    $sub->where('loan_code', 'like', $like)
+                        ->orWhere('purpose', 'like', $like)
+                        ->orWhereHas('member', function ($mq) use ($like): void {
+                            $mq->where('member_code', 'like', $like)
+                                ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $like));
+                        });
+                });
+            })
+            ->when($status !== '' && in_array($status, self::VALID_STATUSES, true), fn ($q) => $q->where('status', $status))
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'active' THEN 1 ELSE 2 END")
+            ->latest('id')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Ringkasan jumlah pinjaman berdasarkan status untuk strip metrik.
+     *
+     * @return array{pending: int, active: int, paid_off: int, rejected: int, outstanding_principal: float}
+     */
+    public function getStatusSummary(?Member $memberScope = null): array
+    {
+        $counts = Loan::query()
+            ->when($memberScope !== null, fn ($q) => $q->where('member_id', $memberScope->id))
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $outstandingPrincipal = (float) LoanInstallment::query()
+            ->where('status', '!=', 'paid')
+            ->whereHas('loan', function ($q) use ($memberScope): void {
+                $q->where('status', 'active')
+                    ->when($memberScope !== null, fn ($mq) => $mq->where('member_id', $memberScope->id));
+            })
+            ->sum('principal_amount');
+
+        return [
+            'pending' => (int) ($counts['pending'] ?? 0),
+            'active' => (int) ($counts['active'] ?? 0),
+            'paid_off' => (int) ($counts['paid_off'] ?? 0),
+            'rejected' => (int) ($counts['rejected'] ?? 0),
+            'outstanding_principal' => round($outstandingPrincipal, 2),
+        ];
+    }
+
+    /**
+     * Ambil detail pinjaman beserta seluruh jadwal angsuran terurut.
+     */
+    public function getLoanWithDetails(int $loanId, ?Member $memberScope = null): Loan
+    {
+        $loan = Loan::query()
+            ->with([
+                'member.user',
+                'approver',
+                'installments' => fn ($q) => $q->with('payer')->orderBy('installment_number'),
+            ])
+            ->when($memberScope !== null, fn ($q) => $q->where('member_id', $memberScope->id))
+            ->findOrFail($loanId);
+
+        if ($loan->status === 'active') {
+            $this->syncOverdueInstallments($loan);
+            $loan->load(['installments' => fn ($q) => $q->with('payer')->orderBy('installment_number')]);
+        }
+
+        return $loan;
+    }
 
     /**
      * Hitung batas maksimal plafon pinjaman anggota (total simpanan aktif × faktor plafon di settings).
