@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Admin\MemberIndex;
 use App\Livewire\Dashboard\AdminDashboard;
 use App\Livewire\Dashboard\AnggotaDashboard;
 use App\Livewire\Dashboard\KetuaDashboard;
@@ -19,6 +20,7 @@ Route::get('dashboard', function (Request $request) {
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('dashboard', AdminDashboard::class)->name('dashboard');
+    Route::get('members', MemberIndex::class)->name('members.index');
 });
 
 Route::prefix('ketua')->name('ketua.')->middleware(['auth', 'role:ketua'])->group(function () {

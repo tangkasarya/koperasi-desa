@@ -127,22 +127,8 @@
                     </div>
                 </header>
 
-                <!-- Global Flash Messages -->
-                @if (session('success') || session('error'))
-                    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5">
-                        @if (session('success'))
-                            <div class="border border-emerald-200 border-l-4 border-l-emerald-800 bg-emerald-50/70 rounded-r-md px-4 py-3 text-sm text-emerald-950">
-                                {{ session('success') }}
-                            </div>
-                        @endif
-
-                        @if (session('error'))
-                            <div class="border border-rose-200 border-l-4 border-l-rose-700 bg-rose-50/70 rounded-r-md px-4 py-3 text-sm text-rose-950">
-                                {{ session('error') }}
-                            </div>
-                        @endif
-                    </div>
-                @endif
+                <!-- Global Floating Toast Notifications -->
+                <x-toast />
 
                 <!-- Workspace Content -->
                 <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">

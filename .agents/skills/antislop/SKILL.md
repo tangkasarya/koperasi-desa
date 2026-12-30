@@ -23,6 +23,9 @@ Use this skill to keep UI, code, and copy sharp, authentic, and production-grade
   - Avoid monotonous grids of identical empty-feeling stat cards when a structured summary bar, compact table, or clear action header serves the workflow better.
   - Every page must have one unmistakable primary action (e.g., `+ Tambah Anggota`, `+ Catat Transaksi`) placed consistently at the top-right header.
   - Keep tables scannable: clean row padding, subtle hover state, clear status pill, concise column headers, and responsive horizontal scroll (`overflow-x-auto`) on small screens.
+  - Use official **Heroicons v2 Outline** (`24x24`, `stroke-width="1.8"`, `w-4 h-4`) semantic color-coded icon buttons with `title` & `aria-label` tooltips for table CRUD actions: Detail = `sky` (blue), Edit = `amber` (yellow), Arsip/Void/Reject = `rose` (red), Approve/Pay = `emerald` (green).
+  - Use `<x-modal-dialog name="show..." max-width="...">` (Alpine.js `@entangle` smooth fade/scale transition, `max-h-[90vh] flex flex-col` sticky header/footer + internal scrollable body, backdrop blur, Escape close) for all modals so headers/buttons never clip and opening/closing feels fluid.
+  - Use the global floating toast component (`<x-toast />` via Livewire `$this->dispatch('toast', type: 'success'|'error', message: '...')`) for action feedback instead of inline banners that cause layout shifts.
   - Empty states must be calm and actionable (1 clear sentence + direct CTA when applicable), not cheesy illustrations or generic filler.
 
 ## 2. Copy & Language Anti-Slop (Bahasa Indonesia Formal)
