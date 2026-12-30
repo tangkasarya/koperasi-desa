@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ $koperasiName ?? config('app.name', 'KSP Desa') }} — Masuk</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700|jetbrains-mono:400,500&display=swap" rel="stylesheet" />
@@ -18,12 +19,15 @@
             <div class="hidden lg:flex lg:col-span-5 xl:col-span-5 bg-emerald-950 text-stone-100 p-12 flex-col justify-between">
                 <div>
                     <a href="/" class="inline-flex items-center gap-3">
-                        <span class="w-9 h-9 rounded border border-emerald-700 bg-emerald-900 flex items-center justify-center font-mono text-xs font-semibold tracking-wider text-emerald-100">
-                            KSP
-                        </span>
-                        <span class="text-sm font-semibold tracking-tight text-white">
-                            {{ $koperasiName ?? 'Koperasi Simpan Pinjam Desa' }}
-                        </span>
+                        <x-koperasi-logo variant="light" class="w-10 h-10" />
+                        <div>
+                            <span class="block text-sm font-semibold tracking-tight text-white leading-tight">
+                                {{ $koperasiName ?? 'Koperasi Simpan Pinjam Desa' }}
+                            </span>
+                            <span class="block text-[11px] text-emerald-200/75 mt-0.5">
+                                Koperasi Simpan Pinjam Desa
+                            </span>
+                        </div>
                     </a>
                 </div>
 
@@ -50,9 +54,7 @@
                 <div class="w-full max-w-md mx-auto">
                     <div class="lg:hidden mb-8">
                         <a href="/" class="inline-flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded bg-emerald-900 text-white flex items-center justify-center font-mono text-xs font-semibold">
-                                KSP
-                            </span>
+                            <x-koperasi-logo class="w-9 h-9" />
                             <span class="text-sm font-semibold text-stone-900">
                                 {{ $koperasiName ?? 'KSP Desa' }}
                             </span>

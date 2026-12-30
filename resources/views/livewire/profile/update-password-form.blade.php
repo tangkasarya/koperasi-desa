@@ -12,15 +12,18 @@ new class extends Component
     public string $password = '';
     public string $password_confirmation = '';
 
-    /**
-     * Update the password for the currently authenticated user.
-     */
     public function updatePassword(): void
     {
         try {
             $validated = $this->validate([
                 'current_password' => ['required', 'string', 'current_password'],
                 'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+            ], [
+                'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+                'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+                'password.required' => 'Kata sandi baru wajib diisi.',
+                'password.min' => 'Kata sandi baru minimal 8 karakter.',
+                'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
             ]);
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');
@@ -35,45 +38,43 @@ new class extends Component
         $this->reset('current_password', 'password', 'password_confirmation');
 
         $this->dispatch('password-updated');
+        $this->dispatch('toast', type: 'success', message: 'Kata sandi akun Anda berhasil diperbarui.');
     }
 }; ?>
 
 <section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('Update Password') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
+    <div class="px-6 py-4 border-b border-stone-200 bg-stone-50/50">
+        <h3 class="text-sm font-semibold text-stone-900">Ubah Kata Sandi</h3>
+        <p class="text-xs text-stone-500 mt-0.5">
+            Gunakan kata sandi yang kuat (minimal 8 karakter) untuk menjaga keamanan transaksi akun Anda.
         </p>
-    </header>
+    </div>
 
-    <form wire:submit="updatePassword" class="mt-6 space-y-6">
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
+    <form wire:submit="updatePassword">
+        <div class="p-6 space-y-4">
+            <div>
+                <x-input-label for="update_password_current_password" value="Kata Sandi Saat Ini *" />
+                <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full max-w-md" autocomplete="current-password" />
+                <x-input-error :messages="$errors->get('current_password')" class="mt-1.5" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <x-input-label for="update_password_password" value="Kata Sandi Baru *" />
+                    <x-text-input wire:model="password" id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
+                    <x-input-error :messages="$errors->get('password')" class="mt-1.5" />
+                </div>
+
+                <div>
+                    <x-input-label for="update_password_password_confirmation" value="Konfirmasi Kata Sandi Baru *" />
+                    <x-text-input wire:model="password_confirmation" id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
+                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1.5" />
+                </div>
+            </div>
         </div>
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input wire:model="password" id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input wire:model="password_confirmation" id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            <x-action-message class="me-3" on="password-updated">
-                {{ __('Saved.') }}
-            </x-action-message>
+        <div class="px-6 py-3.5 bg-stone-50/70 border-t border-stone-200 flex items-center justify-end">
+            <x-primary-button wire:loading.attr="disabled">Perbarui Kata Sandi</x-primary-button>
         </div>
     </form>
 </section>

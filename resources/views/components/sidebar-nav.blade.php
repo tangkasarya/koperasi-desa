@@ -100,19 +100,4 @@
             </ul>
         </div>
     @endforeach
-
-    <div class="pt-3 border-t border-stone-200/80">
-        <ul class="space-y-0.5">
-            <li>
-                <a
-                    href="{{ route('profile') }}"
-                    @click="sidebarOpen = false"
-                    class="flex items-center gap-2.5 px-4 py-2 text-[13px] border-l-2 transition-colors {{ request()->routeIs('profile') ? 'border-emerald-900 bg-stone-100 text-stone-950 font-semibold' : 'border-transparent text-stone-600 hover:bg-stone-50 hover:text-stone-900 font-medium' }}"
-                >
-                    @include('components.sidebar-icon', ['icon' => 'user', 'active' => request()->routeIs('profile')])
-                    <span>Profil Akun</span>
-                </a>
-            </li>
-        </ul>
-    </div>
 </nav>

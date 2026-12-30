@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>{{ $koperasiName ?? 'Koperasi Simpan Pinjam Desa' }}</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700|jetbrains-mono:400,500&display=swap" rel="stylesheet" />
@@ -16,12 +17,15 @@
         <header class="border-b border-stone-200 bg-white">
             <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-8 h-8 rounded bg-emerald-900 text-white flex items-center justify-center font-mono text-xs font-semibold shrink-0">
-                        KSP
-                    </span>
-                    <span class="font-semibold text-sm sm:text-base tracking-tight text-stone-900 truncate">
-                        {{ $koperasiName ?? 'Koperasi Simpan Pinjam Desa' }}
-                    </span>
+                    <x-koperasi-logo class="w-9 h-9" />
+                    <div class="min-w-0">
+                        <span class="block font-semibold text-sm sm:text-base tracking-tight text-stone-900 truncate leading-tight">
+                            {{ $koperasiName ?? 'Koperasi Simpan Pinjam Desa' }}
+                        </span>
+                        <span class="block text-[11px] text-stone-500 truncate">
+                            Koperasi Simpan Pinjam Desa
+                        </span>
+                    </div>
                 </div>
 
                 <div class="shrink-0">
@@ -48,9 +52,15 @@
         <main class="flex-1 max-w-5xl w-full mx-auto px-6 py-14 sm:py-20">
             <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
                 <div class="lg:col-span-7 space-y-6">
-                    <p class="font-mono text-xs uppercase tracking-widest text-emerald-900 font-medium">
-                        Sistem Informasi Koperasi Simpan Pinjam
-                    </p>
+                    <div class="inline-flex items-center gap-3">
+                        <x-koperasi-logo class="w-11 h-11" />
+                        <div>
+                            <p class="font-mono text-xs uppercase tracking-widest text-emerald-900 font-semibold">
+                                Sistem Informasi KSP Desa
+                            </p>
+                            <p class="text-xs text-stone-500">{{ $koperasiName ?? 'Koperasi Simpan Pinjam Desa' }}</p>
+                        </div>
+                    </div>
                     <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 leading-tight">
                         Pencatatan simpanan, pinjaman, dan buku kas yang tertib untuk anggota desa.
                     </h1>
